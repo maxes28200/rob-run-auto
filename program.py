@@ -5,7 +5,7 @@ refs=[cv2.imread(f) for f in ('frigo.png','frigo_proche.png','frigo_complet.png'
 assert p is not None and all(x is not None for x in refs),'Reference manquante'
 models=[[cv2.resize(t,None,fx=k,fy=k) for k in np.arange(.25,2.51,.25) if min(t.shape[:2])*k>18] for t in refs]
 r=tk.Tk()
-r.title('AUTO VISION V10')
+r.title('AUTO VISION V11')
 r.geometry('340x110+170+5')
 r.attributes('-topmost',True)
 status=tk.StringVar(value='PRET')
@@ -36,21 +36,24 @@ def grab(s):
 def detect(im):
     H,W=im.shape[:2]
     roi=im[int(H*.12):int(H*.72),:]
-    hits=[]
-    for group in models:
-        best=(-1,0)
-        for q in group:
-            if cancel.is_set():raise InterruptedError()
-            h,w=q.shape[:2]
-            if h>roi.shape[0] or w>W:continue
-            _,v,_,loc=cv2.minMaxLoc(cv2.matchTemplate(roi,q,cv2.TM_CCOEFF_NORMED))
-            if v>best[0]:best=(v,loc[0]+w/2)
-        hits.append(best)
-    hits.sort(reverse=True)
-    for i,(v,x) in enumerate(hits):
-        if v>=.76 and any(v2>=.70 and abs(x-x2)<W*.12 for v2,x2 in hits[i+1:]):
-            return v,x
-    return 0,W/2
+    best=(0,W/2)
+    for q in models[2]:
+        if cancel.is_set():raise InterruptedError()
+        h,w=q.shape[:2]
+        if h>roi.shape[0] or w>W:continue
+        scores=cv2.matchTemplate(roi,q,cv2.TM_CCOEFF_NORMED)
+        _,v,_,loc=cv2.minMaxLoc(scores)
+        if v<.80:continue
+        x,y=loc
+        crop=roi[y:y+h,x:x+w]
+        # Compare upper and lower portions independently.
+        n=max(1,h//3)
+        scores2=[]
+        for aa,bb in ((crop[:n],q[:n]),(crop[n:],q[n:])):
+            scores2.append(float(cv2.matchTemplate(aa,bb,cv2.TM_CCOEFF_NORMED)[0,0]))
+        if min(scores2)<.72:continue
+        if v>best[0]:best=(v,x+w/2)
+    return best
 def prompt(im):
     H,W=im.shape[:2]
     roi=im[int(H*.15):int(H*.85),int(W*.15):int(W*.95)]
@@ -78,7 +81,7 @@ def run():
         msg('DEPART 3s')
         wait(3)
         with mss.mss() as s:
-            deadline=time.monotonic()+60
+            deadline=time.monotonic()+90
             locked=0
             found=False
             while time.monotonic()<deadline:
