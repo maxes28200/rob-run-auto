@@ -3,9 +3,9 @@ u=ctypes.windll.user32
 p=cv2.imread('interaction.png')
 refs=[cv2.imread(f) for f in ('frigo.png','frigo_proche.png','frigo_complet.png')]
 assert p is not None and all(x is not None for x in refs),'Reference manquante'
-models=[[cv2.resize(t,None,fx=k,fy=k) for k in np.arange(.25,2.51,.15) if min(t.shape[:2])*k>18] for t in refs]
+models=[[cv2.resize(t,None,fx=k,fy=k) for k in np.arange(.25,2.51,.25) if min(t.shape[:2])*k>18] for t in refs]
 r=tk.Tk()
-r.title('AUTO VISION V9')
+r.title('AUTO VISION V10')
 r.geometry('340x110+170+5')
 r.attributes('-topmost',True)
 status=tk.StringVar(value='PRET')
@@ -92,15 +92,19 @@ def run():
                 if v==0:
                     locked=0
                     msg('RECHERCHE FRIGO')
-                    mouse(65)
-                    wait(.15)
+                    for j in range(12):
+                        mouse(18)
+                        wait(.025)
+                    wait(.12)
                     continue
                 dx=x-W/2
                 msg('FRIGO '+str(round(v*100))+'%')
                 if abs(dx)>W*.07:
                     locked=0
-                    mouse(max(-85,min(85,dx*.35)))
-                    wait(.12)
+                    for j in range(5):
+                        mouse(max(-18,min(18,dx*.12)))
+                        wait(.025)
+                    wait(.10)
                     continue
                 locked+=1
                 if locked<2:
